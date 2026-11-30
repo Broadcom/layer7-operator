@@ -19,6 +19,8 @@ limitations under the License.
 package v1
 
 import (
+	"fmt"
+
 	routev1 "github.com/openshift/api/route/v1"
 	appsv1 "k8s.io/api/apps/v1"
 	autoscalingv2 "k8s.io/api/autoscaling/v2"
@@ -27,6 +29,7 @@ import (
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
+	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
 )
 
 // GatewaySpec defines the desired state of Gateway
@@ -260,6 +263,7 @@ type App struct {
 	// delete
 	RepositoryReferenceDelete RepositoryReferenceDelete `json:"repositoryReferenceDelete,omitempty"`
 	RepositoryReferences      []RepositoryReference     `json:"repositoryReferences,omitempty"`
+	KubernetesGateway         KubernetesGateway         `json:"kubernetesGateway,omitempty"`
 	Ingress                   Ingress                   `json:"ingress,omitempty"`
 	Sidecars                  []corev1.Container        `json:"sidecars,omitempty"`
 	InitContainers            []corev1.Container        `json:"initContainers,omitempty"`
@@ -269,6 +273,7 @@ type App struct {
 	ServiceAccount            ServiceAccount                    `json:"serviceAccount,omitempty"`
 	Hazelcast                 Hazelcast                         `json:"hazelcast,omitempty"`
 	Redis                     RedisConfigurations               `json:"redis,omitempty"`
+	Gemfire                   GemfireConfigurations             `json:"gemfire,omitempty"`
 	Bootstrap                 Bootstrap                         `json:"bootstrap,omitempty"`
 	ContainerSecurityContext  corev1.SecurityContext            `json:"containerSecurityContext,omitempty"`
 	PodSecurityContext        corev1.PodSecurityContext         `json:"podSecurityContext,omitempty"`
@@ -453,7 +458,8 @@ type RedisConfigurations struct {
 	Enabled bool `json:"enabled,omitempty"`
 	// ExistingSecret mounts an existing secret containing redis configuration
 	// to the container gateway.
-	// The secret should contain a key called redis.properties and redis.crt if tls is enabled
+	// The secret should contain a key called sharedstate_client.yaml. If gemfire is
+	// also enabled, this must reference the same secret as gemfire.existingSecret.
 	ExistingSecret string `json:"existingSecret,omitempty"`
 	// CertSecrets provides a way to mount secrets that contains certificates for ssl/tls redis connections when using an existing secret.
 	CertSecrets       []RedisCerts         `json:"certs,omitempty"`
@@ -522,8 +528,89 @@ type RedisSsl struct {
 	ExistingSecretKey string `json:"existingSecretKey,omitempty"`
 	// Crt in plaintext
 	Crt string `json:"crt,omitempty"`
-	// VerifyPeer
-	VerifyPeer bool `json:"verifyPeer,omitempty"`
+	// VerifyPeer defaults to true when TLS is enabled. Set to false to skip verification.
+	VerifyPeer *bool `json:"verifyPeer,omitempty"`
+}
+
+type GemfireConfigurations struct {
+	// Enable or disable a Tanzu GemFire integration
+	Enabled bool `json:"enabled,omitempty"`
+	// ExistingSecret mounts an existing secret containing gemfire configuration
+	// to the container gateway.
+	// The secret should contain a key called sharedstate_client.yaml. If redis is
+	// also enabled, this must reference the same secret as redis.existingSecret.
+	ExistingSecret string `json:"existingSecret,omitempty"`
+	// CertSecrets provides a way to mount secrets that contain the keystore/truststore
+	// files for ssl/tls gemfire connections when using an existing secret.
+	CertSecrets []GemfireCerts `json:"certs,omitempty"`
+	// TestOnStart test gemfire connection on startup
+	TestOnStart bool `json:"testOnStart,omitempty"`
+	// Locators for the Tanzu GemFire cluster
+	Locators []GemfireLocator `json:"locators,omitempty"`
+	// GwKeyValueRegionName defaults to layer7gw_keyvalue
+	GwKeyValueRegionName string `json:"gwKeyValueRegionName,omitempty"`
+	// GwCounterRegionName defaults to layer7gw_counter
+	GwCounterRegionName string `json:"gwCounterRegionName,omitempty"`
+	// GwRateLimiterRegionName defaults to layer7gw_ratelimiter
+	GwRateLimiterRegionName string `json:"gwRateLimiterRegionName,omitempty"`
+	// GwSortedSetRegionName defaults to layer7gw_sortedset
+	GwSortedSetRegionName string `json:"gwSortedSetRegionName,omitempty"`
+	// Auth for the Tanzu GemFire cluster
+	Auth GemfireAuth `json:"auth,omitempty"`
+	// DynamicProperties are extra Tanzu GemFire client properties
+	DynamicProperties map[string]string `json:"dynamicProperties,omitempty"`
+	// Ssl configuration for the Tanzu GemFire cluster
+	Ssl GemfireSsl `json:"ssl,omitempty"`
+}
+
+type GemfireLocator struct {
+	Host string `json:"host,omitempty"`
+	Port int    `json:"port,omitempty"`
+}
+
+type GemfireCerts struct {
+	// Enable or disable an additional mount for gemfire keystore/truststore files
+	Enabled    bool   `json:"enabled,omitempty"`
+	SecretName string `json:"secretName,omitempty"`
+	// Key must match the file referenced in gemfire.existingSecret
+	Key string `json:"key,omitempty"`
+}
+
+type GemfireAuth struct {
+	// Enable or disable Gemfire auth
+	Enabled           bool   `json:"enabled,omitempty"`
+	Username          string `json:"username,omitempty"`
+	PasswordEncoded   string `json:"passwordEncoded,omitempty"`
+	PasswordPlainText string `json:"passwordPlaintext,omitempty"`
+}
+
+type GemfireStore struct {
+	// ExistingSecretName references an existing secret containing the keystore/truststore file
+	ExistingSecretName string `json:"existingSecretName,omitempty"`
+	// ExistingSecretKey is the key in the secret containing the keystore/truststore file.
+	// Defaults to keystore.jks or truststore.jks depending on which store this is.
+	// The file is always mounted on the Gateway as keystore.jks or truststore.jks, regardless of
+	// the keystore/truststore type (e.g. PKCS12).
+	ExistingSecretKey string `json:"existingSecretKey,omitempty"`
+	// PasswordEncoded for the keystore/truststore
+	PasswordEncoded string `json:"passwordEncoded,omitempty"`
+	// PasswordPlainText for the keystore/truststore
+	PasswordPlainText string `json:"passwordPlaintext,omitempty"`
+}
+
+type GemfireSsl struct {
+	// Enable or disable SSL/TLS for the Gemfire connection
+	Enabled bool `json:"enabled,omitempty"`
+	// EnabledComponents controls which components have SSL enabled, defaults to all
+	EnabledComponents string `json:"enabledComponents,omitempty"`
+	// Keystore configuration
+	Keystore GemfireStore `json:"keystore,omitempty"`
+	// KeystoreType defaults to JKS, also supports PKCS12
+	KeystoreType string `json:"keystoreType,omitempty"`
+	// Truststore configuration
+	Truststore GemfireStore `json:"truststore,omitempty"`
+	// TruststoreType defaults to JKS, also supports PKCS12
+	TruststoreType string `json:"truststoreType,omitempty"`
 }
 
 type OtkDatabase struct {
@@ -754,7 +841,8 @@ type Graphman struct {
 type Service struct {
 	// Enabled or disabled
 	Enabled bool `json:"enabled,omitempty"`
-	// Annotations for the service
+	// Annotations for the service. Keys removed here are not removed from an
+	// existing Service.
 	Annotations map[string]string `json:"annotations,omitempty"`
 	// Type ClusterIP, NodePort, LoadBalancer
 	Type corev1.ServiceType `json:"type,omitempty"`
@@ -1200,12 +1288,122 @@ type PodResources struct {
 	Limits   corev1.ResourceList `json:"limits,omitempty"`
 }
 
+// KubernetesGateway configures Gateway API resources independently of Ingress.
+// All resources use gateway.networking.k8s.io/v1. Certificates are externally managed.
+type KubernetesGateway struct {
+	Enabled          bool                       `json:"enabled,omitempty"`
+	Gateway          KubernetesGatewayResource  `json:"gateway,omitempty"`
+	HTTPRoute        KubernetesHTTPRoute        `json:"httpRoute,omitempty"`
+	TLSRoute         KubernetesTLSRoute         `json:"tlsRoute,omitempty"`
+	BackendTLSPolicy KubernetesBackendTLSPolicy `json:"backendTLSPolicy,omitempty"`
+	// Labels for all generated Gateway API resources. Keys removed here are also
+	// removed from those resources; keys added by other controllers are kept.
+	Labels map[string]string `json:"labels,omitempty"`
+	// Annotations for all generated Gateway API resources. Keys removed here are
+	// also removed from those resources; keys added by other controllers are kept.
+	Annotations map[string]string `json:"annotations,omitempty"`
+}
+
+type KubernetesGatewayResource struct {
+	Create           bool   `json:"create,omitempty"`
+	GatewayClassName string `json:"gatewayClassName,omitempty"`
+	// +kubebuilder:validation:MaxItems=16
+	Addresses   []gatewayv1.GatewaySpecAddress `json:"addresses,omitempty"`
+	ExistingRef KubernetesGatewayReference     `json:"existingRef,omitempty"`
+	TLS         KubernetesGatewayTLS           `json:"tls,omitempty"`
+	Labels      map[string]string              `json:"labels,omitempty"`
+	Annotations map[string]string              `json:"annotations,omitempty"`
+}
+
+type KubernetesGatewayReference struct {
+	Name      string `json:"name,omitempty"`
+	Namespace string `json:"namespace,omitempty"`
+}
+
+type KubernetesGatewayTLS struct {
+	// ExistingSecretName references a listener TLS Secret in the Layer7 Gateway namespace.
+	ExistingSecretName string `json:"existingSecretName,omitempty"`
+}
+
+type KubernetesHTTPRoute struct {
+	// Enabled defaults to true when omitted.
+	Enabled *bool `json:"enabled,omitempty"`
+	// Rules are grouped by hostname, with at most 16 rules per generated HTTPRoute.
+	Rules       []KubernetesHTTPRouteRule `json:"rules,omitempty"`
+	Labels      map[string]string         `json:"labels,omitempty"`
+	Annotations map[string]string         `json:"annotations,omitempty"`
+}
+
+type KubernetesHTTPRouteRule struct {
+	Hostname gatewayv1.Hostname `json:"hostname,omitempty"`
+	// Port is the Service port, rather than the pod target port.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
+	Port int32 `json:"port"`
+	// Backend selects the main Service (empty) or the management Service.
+	// +kubebuilder:validation:Enum="";management
+	Backend string `json:"backend,omitempty"`
+	// Nested matches are validated by the generated HTTPRoute API.
+	// +kubebuilder:validation:Schemaless
+	// +kubebuilder:pruning:PreserveUnknownFields
+	Matches []gatewayv1.HTTPRouteMatch `json:"matches,omitempty"`
+	// Nested filters are validated by the generated HTTPRoute API.
+	// +kubebuilder:validation:Schemaless
+	// +kubebuilder:pruning:PreserveUnknownFields
+	Filters []gatewayv1.HTTPRouteFilter `json:"filters,omitempty"`
+}
+
+type KubernetesTLSRoute struct {
+	Enabled bool `json:"enabled,omitempty"`
+	// +kubebuilder:validation:MaxItems=64
+	Rules       []KubernetesTLSRouteRule `json:"rules,omitempty"`
+	Labels      map[string]string        `json:"labels,omitempty"`
+	Annotations map[string]string        `json:"annotations,omitempty"`
+}
+
+type KubernetesTLSRouteRule struct {
+	Hostname gatewayv1.Hostname `json:"hostname"`
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
+	Port int32 `json:"port"`
+	// +kubebuilder:validation:Enum="";management
+	Backend string `json:"backend,omitempty"`
+}
+
+type KubernetesBackendTLSPolicy struct {
+	// Enabled defaults to true when omitted, matching the Helm chart.
+	Enabled *bool `json:"enabled,omitempty"`
+	// ExcludePorts lists Service ports that are not targeted. When set, each
+	// remaining port is targeted by name, so every targeted port must be named.
+	ExcludePorts []int32                        `json:"excludePorts,omitempty"`
+	Validation   KubernetesBackendTLSValidation `json:"validation,omitempty"`
+	Labels       map[string]string              `json:"labels,omitempty"`
+	Annotations  map[string]string              `json:"annotations,omitempty"`
+}
+
+type KubernetesBackendTLSValidation struct {
+	// Hostname defaults to <gateway-name>.<namespace>.svc.cluster.local.
+	Hostname gatewayv1.PreciseHostname `json:"hostname,omitempty"`
+	// CACertificateRefs references externally managed CA ConfigMaps in this namespace.
+	// +kubebuilder:validation:MaxItems=8
+	CACertificateRefs       []gatewayv1.LocalObjectReference       `json:"caCertificateRefs,omitempty"`
+	WellKnownCACertificates *gatewayv1.WellKnownCACertificatesType `json:"wellKnownCACertificates,omitempty"`
+}
+
+func (c KubernetesGateway) HTTPEnabled() bool {
+	return c.Enabled && (c.HTTPRoute.Enabled == nil || *c.HTTPRoute.Enabled)
+}
+func (c KubernetesGateway) BackendTLSEnabled() bool {
+	return c.Enabled && (c.BackendTLSPolicy.Enabled == nil || *c.BackendTLSPolicy.Enabled)
+}
+
 type Ingress struct {
 	// Enabled or disabled
 	Enabled bool `json:"enabled,omitempty"`
 	// Type ingress or route
 	Type string `json:"type,omitempty"`
-	// Annotations for the ingress resource
+	// Annotations for the ingress resource. Keys removed here are not removed from
+	// an existing Ingress.
 	Annotations map[string]string `json:"annotations,omitempty"`
 	// Routes for Openshift
 	// This allows for customization of the default route and adding of an additional route for the management service
@@ -1259,4 +1457,20 @@ type JVMHeap struct {
 
 func init() {
 	SchemeBuilder.Register(&Gateway{}, &GatewayList{})
+}
+
+// ValidateSharedStateExistingSecret checks that Redis and Gemfire, which share a single
+// sharedstate_client.yaml secret, agree on its existingSecret.
+func (g *Gateway) ValidateSharedStateExistingSecret() error {
+	if g.Spec.App.Redis.Enabled && g.Spec.App.Gemfire.Enabled &&
+		g.Spec.App.Redis.ExistingSecret != g.Spec.App.Gemfire.ExistingSecret {
+		return fmt.Errorf("redis and gemfire share a single sharedstate_client.yaml secret; existingSecret must be left empty on both (operator-managed) or set to the same secret name on both")
+	}
+	return nil
+}
+
+// SharedStateSecretManaged reports whether the operator manages the shared state client secret.
+func (g *Gateway) SharedStateSecretManaged() bool {
+	return (g.Spec.App.Redis.Enabled && g.Spec.App.Redis.ExistingSecret == "") ||
+		(g.Spec.App.Gemfire.Enabled && g.Spec.App.Gemfire.ExistingSecret == "")
 }

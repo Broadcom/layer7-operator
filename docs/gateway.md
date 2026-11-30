@@ -219,6 +219,13 @@ are set, the values in SecurityContext take precedence.<br/>
         </td>
         <td>false</td>
       </tr><tr>
+        <td><b><a href="#gatewayspecappgemfire">gemfire</a></b></td>
+        <td>object</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b><a href="#gatewayspecapphazelcast">hazelcast</a></b></td>
         <td>object</td>
         <td>
@@ -265,6 +272,14 @@ are set, the values in SecurityContext take precedence.<br/>
         <td>object</td>
         <td>
           Java configuration for the Gateway<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#gatewayspecappkubernetesgateway">kubernetesGateway</a></b></td>
+        <td>object</td>
+        <td>
+          KubernetesGateway configures Gateway API resources independently of Ingress.
+All resources use gateway.networking.k8s.io/v1. Certificates are externally managed.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -4536,6 +4551,401 @@ BundleEncryption allows setting an encryption passphrase per repository or exter
 </table>
 
 
+### Gateway.spec.app.gemfire
+<sup><sup>[↩ Parent](#gatewayspecapp)</sup></sup>
+
+
+
+
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#gatewayspecappgemfireauth">auth</a></b></td>
+        <td>object</td>
+        <td>
+          Auth for the Tanzu GemFire cluster<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#gatewayspecappgemfirecertsindex">certs</a></b></td>
+        <td>[]object</td>
+        <td>
+          CertSecrets provides a way to mount secrets that contain the keystore/truststore
+files for ssl/tls gemfire connections when using an existing secret.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>dynamicProperties</b></td>
+        <td>map[string]string</td>
+        <td>
+          DynamicProperties are extra Tanzu GemFire client properties<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable or disable a Tanzu GemFire integration<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>existingSecret</b></td>
+        <td>string</td>
+        <td>
+          ExistingSecret mounts an existing secret containing gemfire configuration
+to the container gateway.
+The secret should contain a key called sharedstate_client.yaml. If redis is
+also enabled, this must reference the same secret as redis.existingSecret.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>gwCounterRegionName</b></td>
+        <td>string</td>
+        <td>
+          GwCounterRegionName defaults to layer7gw_counter<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>gwKeyValueRegionName</b></td>
+        <td>string</td>
+        <td>
+          GwKeyValueRegionName defaults to layer7gw_keyvalue<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>gwRateLimiterRegionName</b></td>
+        <td>string</td>
+        <td>
+          GwRateLimiterRegionName defaults to layer7gw_ratelimiter<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>gwSortedSetRegionName</b></td>
+        <td>string</td>
+        <td>
+          GwSortedSetRegionName defaults to layer7gw_sortedset<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#gatewayspecappgemfirelocatorsindex">locators</a></b></td>
+        <td>[]object</td>
+        <td>
+          Locators for the Tanzu GemFire cluster<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#gatewayspecappgemfiressl">ssl</a></b></td>
+        <td>object</td>
+        <td>
+          Ssl configuration for the Tanzu GemFire cluster<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>testOnStart</b></td>
+        <td>boolean</td>
+        <td>
+          TestOnStart test gemfire connection on startup<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.gemfire.auth
+<sup><sup>[↩ Parent](#gatewayspecappgemfire)</sup></sup>
+
+
+
+Auth for the Tanzu GemFire cluster
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable or disable Gemfire auth<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>passwordEncoded</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>passwordPlaintext</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>username</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.gemfire.certs[index]
+<sup><sup>[↩ Parent](#gatewayspecappgemfire)</sup></sup>
+
+
+
+
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable or disable an additional mount for gemfire keystore/truststore files<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>key</b></td>
+        <td>string</td>
+        <td>
+          Key must match the file referenced in gemfire.existingSecret<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>secretName</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.gemfire.locators[index]
+<sup><sup>[↩ Parent](#gatewayspecappgemfire)</sup></sup>
+
+
+
+
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>host</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>port</b></td>
+        <td>integer</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.gemfire.ssl
+<sup><sup>[↩ Parent](#gatewayspecappgemfire)</sup></sup>
+
+
+
+Ssl configuration for the Tanzu GemFire cluster
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enable or disable SSL/TLS for the Gemfire connection<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>enabledComponents</b></td>
+        <td>string</td>
+        <td>
+          EnabledComponents controls which components have SSL enabled, defaults to all<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#gatewayspecappgemfiresslkeystore">keystore</a></b></td>
+        <td>object</td>
+        <td>
+          Keystore configuration<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>keystoreType</b></td>
+        <td>string</td>
+        <td>
+          KeystoreType defaults to JKS, also supports PKCS12<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#gatewayspecappgemfiressltruststore">truststore</a></b></td>
+        <td>object</td>
+        <td>
+          Truststore configuration<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>truststoreType</b></td>
+        <td>string</td>
+        <td>
+          TruststoreType defaults to JKS, also supports PKCS12<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.gemfire.ssl.keystore
+<sup><sup>[↩ Parent](#gatewayspecappgemfiressl)</sup></sup>
+
+
+
+Keystore configuration
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>existingSecretKey</b></td>
+        <td>string</td>
+        <td>
+          ExistingSecretKey is the key in the secret containing the keystore/truststore file.
+Defaults to keystore.jks or truststore.jks depending on which store this is.
+The file is always mounted on the Gateway as keystore.jks or truststore.jks, regardless of
+the keystore/truststore type (e.g. PKCS12).<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>existingSecretName</b></td>
+        <td>string</td>
+        <td>
+          ExistingSecretName references an existing secret containing the keystore/truststore file<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>passwordEncoded</b></td>
+        <td>string</td>
+        <td>
+          PasswordEncoded for the keystore/truststore<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>passwordPlaintext</b></td>
+        <td>string</td>
+        <td>
+          PasswordPlainText for the keystore/truststore<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.gemfire.ssl.truststore
+<sup><sup>[↩ Parent](#gatewayspecappgemfiressl)</sup></sup>
+
+
+
+Truststore configuration
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>existingSecretKey</b></td>
+        <td>string</td>
+        <td>
+          ExistingSecretKey is the key in the secret containing the keystore/truststore file.
+Defaults to keystore.jks or truststore.jks depending on which store this is.
+The file is always mounted on the Gateway as keystore.jks or truststore.jks, regardless of
+the keystore/truststore type (e.g. PKCS12).<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>existingSecretName</b></td>
+        <td>string</td>
+        <td>
+          ExistingSecretName references an existing secret containing the keystore/truststore file<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>passwordEncoded</b></td>
+        <td>string</td>
+        <td>
+          PasswordEncoded for the keystore/truststore<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>passwordPlaintext</b></td>
+        <td>string</td>
+        <td>
+          PasswordPlainText for the keystore/truststore<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
 ### Gateway.spec.app.hazelcast
 <sup><sup>[↩ Parent](#gatewayspecapp)</sup></sup>
 
@@ -4625,7 +5035,8 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
         <td><b>annotations</b></td>
         <td>map[string]string</td>
         <td>
-          Annotations for the ingress resource<br/>
+          Annotations for the ingress resource. Keys removed here are not removed from
+an existing Ingress.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -4719,7 +5130,7 @@ The Operator determines where to route to
         <td>
           TLSConfig defines config used to secure a route and provide termination<br/>
           <br/>
-            <i>Validations</i>:<li>has(self.termination) && has(self.insecureEdgeTerminationPolicy) ? !((self.termination=='passthrough') && (self.insecureEdgeTerminationPolicy=='Allow')) : true: cannot have both spec.tls.termination: passthrough and spec.tls.insecureEdgeTerminationPolicy: Allow</li>
+            <i>Validations</i>:<li>has(self.termination) && has(self.insecureEdgeTerminationPolicy) ? !((self.termination=='passthrough') && (self.insecureEdgeTerminationPolicy=='Allow')) : true: cannot have both spec.tls.termination: passthrough and spec.tls.insecureEdgeTerminationPolicy: Allow</li><li>!(has(self.certificate) && has(self.externalCertificate)): cannot have both spec.tls.certificate and spec.tls.externalCertificate</li>
         </td>
         <td>false</td>
       </tr><tr>
@@ -8480,6 +8891,627 @@ Set to 1g<br/>
 </table>
 
 
+### Gateway.spec.app.kubernetesGateway
+<sup><sup>[↩ Parent](#gatewayspecapp)</sup></sup>
+
+
+
+KubernetesGateway configures Gateway API resources independently of Ingress.
+All resources use gateway.networking.k8s.io/v1. Certificates are externally managed.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>annotations</b></td>
+        <td>map[string]string</td>
+        <td>
+          Annotations for all generated Gateway API resources. Keys removed here are
+also removed from those resources; keys added by other controllers are kept.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#gatewayspecappkubernetesgatewaybackendtlspolicy">backendTLSPolicy</a></b></td>
+        <td>object</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#gatewayspecappkubernetesgatewaygateway">gateway</a></b></td>
+        <td>object</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#gatewayspecappkubernetesgatewayhttproute">httpRoute</a></b></td>
+        <td>object</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>labels</b></td>
+        <td>map[string]string</td>
+        <td>
+          Labels for all generated Gateway API resources. Keys removed here are also
+removed from those resources; keys added by other controllers are kept.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#gatewayspecappkubernetesgatewaytlsroute">tlsRoute</a></b></td>
+        <td>object</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.kubernetesGateway.backendTLSPolicy
+<sup><sup>[↩ Parent](#gatewayspecappkubernetesgateway)</sup></sup>
+
+
+
+
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>annotations</b></td>
+        <td>map[string]string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enabled defaults to true when omitted, matching the Helm chart.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>excludePorts</b></td>
+        <td>[]integer</td>
+        <td>
+          ExcludePorts lists Service ports that are not targeted. When set, each
+remaining port is targeted by name, so every targeted port must be named.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>labels</b></td>
+        <td>map[string]string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#gatewayspecappkubernetesgatewaybackendtlspolicyvalidation">validation</a></b></td>
+        <td>object</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.kubernetesGateway.backendTLSPolicy.validation
+<sup><sup>[↩ Parent](#gatewayspecappkubernetesgatewaybackendtlspolicy)</sup></sup>
+
+
+
+
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#gatewayspecappkubernetesgatewaybackendtlspolicyvalidationcacertificaterefsindex">caCertificateRefs</a></b></td>
+        <td>[]object</td>
+        <td>
+          CACertificateRefs references externally managed CA ConfigMaps in this namespace.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>hostname</b></td>
+        <td>string</td>
+        <td>
+          Hostname defaults to <gateway-name>.<namespace>.svc.cluster.local.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>wellKnownCACertificates</b></td>
+        <td>string</td>
+        <td>
+          WellKnownCACertificatesType is the type of CA certificate that will be used
+when the caCertificateRefs field is unspecified.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.kubernetesGateway.backendTLSPolicy.validation.caCertificateRefs[index]
+<sup><sup>[↩ Parent](#gatewayspecappkubernetesgatewaybackendtlspolicyvalidation)</sup></sup>
+
+
+
+LocalObjectReference identifies an API object within the namespace of the
+referrer.
+The API object must be valid in the cluster; the Group and Kind must
+be registered in the cluster for this reference to be valid.
+
+References to objects with invalid Group and Kind are not valid, and must
+be rejected by the implementation, with appropriate Conditions set
+on the containing object.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>group</b></td>
+        <td>string</td>
+        <td>
+          Group is the group of the referent. For example, "gateway.networking.k8s.io".
+When unspecified or empty string, core API group is inferred.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>kind</b></td>
+        <td>string</td>
+        <td>
+          Kind is kind of the referent. For example "HTTPRoute" or "Service".<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>name</b></td>
+        <td>string</td>
+        <td>
+          Name is the name of the referent.<br/>
+        </td>
+        <td>true</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.kubernetesGateway.gateway
+<sup><sup>[↩ Parent](#gatewayspecappkubernetesgateway)</sup></sup>
+
+
+
+
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b><a href="#gatewayspecappkubernetesgatewaygatewayaddressesindex">addresses</a></b></td>
+        <td>[]object</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>annotations</b></td>
+        <td>map[string]string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>create</b></td>
+        <td>boolean</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#gatewayspecappkubernetesgatewaygatewayexistingref">existingRef</a></b></td>
+        <td>object</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>gatewayClassName</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>labels</b></td>
+        <td>map[string]string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#gatewayspecappkubernetesgatewaygatewaytls">tls</a></b></td>
+        <td>object</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.kubernetesGateway.gateway.addresses[index]
+<sup><sup>[↩ Parent](#gatewayspecappkubernetesgatewaygateway)</sup></sup>
+
+
+
+GatewaySpecAddress describes an address that can be bound to a Gateway.
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>type</b></td>
+        <td>string</td>
+        <td>
+          Type of the address.<br/>
+          <br/>
+            <i>Default</i>: IPAddress<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>value</b></td>
+        <td>string</td>
+        <td>
+          When a value is unspecified, an implementation SHOULD automatically
+assign an address matching the requested type if possible.
+
+If an implementation does not support an empty value, they MUST set the
+"Programmed" condition in status to False with a reason of "AddressNotAssigned".
+
+Examples: `1.2.3.4`, `128::1`, `my-ip-address`.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.kubernetesGateway.gateway.existingRef
+<sup><sup>[↩ Parent](#gatewayspecappkubernetesgatewaygateway)</sup></sup>
+
+
+
+
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>name</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>namespace</b></td>
+        <td>string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.kubernetesGateway.gateway.tls
+<sup><sup>[↩ Parent](#gatewayspecappkubernetesgatewaygateway)</sup></sup>
+
+
+
+
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>existingSecretName</b></td>
+        <td>string</td>
+        <td>
+          ExistingSecretName references a listener TLS Secret in the Layer7 Gateway namespace.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.kubernetesGateway.httpRoute
+<sup><sup>[↩ Parent](#gatewayspecappkubernetesgateway)</sup></sup>
+
+
+
+
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>annotations</b></td>
+        <td>map[string]string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          Enabled defaults to true when omitted.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>labels</b></td>
+        <td>map[string]string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#gatewayspecappkubernetesgatewayhttprouterulesindex">rules</a></b></td>
+        <td>[]object</td>
+        <td>
+          Rules are grouped by hostname, with at most 16 rules per generated HTTPRoute.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.kubernetesGateway.httpRoute.rules[index]
+<sup><sup>[↩ Parent](#gatewayspecappkubernetesgatewayhttproute)</sup></sup>
+
+
+
+
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>port</b></td>
+        <td>integer</td>
+        <td>
+          Port is the Service port, rather than the pod target port.<br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 1<br/>
+            <i>Maximum</i>: 65535<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>backend</b></td>
+        <td>enum</td>
+        <td>
+          Backend selects the main Service (empty) or the management Service.<br/>
+          <br/>
+            <i>Enum</i>: , management<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>filters</b></td>
+        <td>JSON</td>
+        <td>
+          Nested filters are validated by the generated HTTPRoute API.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>hostname</b></td>
+        <td>string</td>
+        <td>
+          Hostname is the fully qualified domain name of a network host. This matches
+the RFC 1123 definition of a hostname with 2 notable exceptions:
+
+ 1. IPs are not allowed.
+ 2. A hostname may be prefixed with a wildcard label (`*.`). The wildcard
+    label must appear by itself as the first label.
+
+Hostname can be "precise" which is a domain name without the terminating
+dot of a network host (e.g. "foo.example.com") or "wildcard", which is a
+domain name prefixed with a single wildcard label (e.g. `*.example.com`).
+
+Note that as per RFC1035 and RFC1123, a *label* must consist of lower case
+alphanumeric characters or '-', and must start and end with an alphanumeric
+character. No other punctuation is allowed.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>matches</b></td>
+        <td>JSON</td>
+        <td>
+          Nested matches are validated by the generated HTTPRoute API.<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.kubernetesGateway.tlsRoute
+<sup><sup>[↩ Parent](#gatewayspecappkubernetesgateway)</sup></sup>
+
+
+
+
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>annotations</b></td>
+        <td>map[string]string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>enabled</b></td>
+        <td>boolean</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>labels</b></td>
+        <td>map[string]string</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b><a href="#gatewayspecappkubernetesgatewaytlsrouterulesindex">rules</a></b></td>
+        <td>[]object</td>
+        <td>
+          <br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
+### Gateway.spec.app.kubernetesGateway.tlsRoute.rules[index]
+<sup><sup>[↩ Parent](#gatewayspecappkubernetesgatewaytlsroute)</sup></sup>
+
+
+
+
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Required</th>
+        </tr>
+    </thead>
+    <tbody><tr>
+        <td><b>hostname</b></td>
+        <td>string</td>
+        <td>
+          Hostname is the fully qualified domain name of a network host. This matches
+the RFC 1123 definition of a hostname with 2 notable exceptions:
+
+ 1. IPs are not allowed.
+ 2. A hostname may be prefixed with a wildcard label (`*.`). The wildcard
+    label must appear by itself as the first label.
+
+Hostname can be "precise" which is a domain name without the terminating
+dot of a network host (e.g. "foo.example.com") or "wildcard", which is a
+domain name prefixed with a single wildcard label (e.g. `*.example.com`).
+
+Note that as per RFC1035 and RFC1123, a *label* must consist of lower case
+alphanumeric characters or '-', and must start and end with an alphanumeric
+character. No other punctuation is allowed.<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>port</b></td>
+        <td>integer</td>
+        <td>
+          <br/>
+          <br/>
+            <i>Format</i>: int32<br/>
+            <i>Minimum</i>: 1<br/>
+            <i>Maximum</i>: 65535<br/>
+        </td>
+        <td>true</td>
+      </tr><tr>
+        <td><b>backend</b></td>
+        <td>enum</td>
+        <td>
+          <br/>
+          <br/>
+            <i>Enum</i>: , management<br/>
+        </td>
+        <td>false</td>
+      </tr></tbody>
+</table>
+
+
 ### Gateway.spec.app.lifecycleHooks
 <sup><sup>[↩ Parent](#gatewayspecapp)</sup></sup>
 
@@ -10501,7 +11533,8 @@ Service is the Gateway Management Service
         <td><b>annotations</b></td>
         <td>map[string]string</td>
         <td>
-          Annotations for the service<br/>
+          Annotations for the service. Keys removed here are not removed from an
+existing Service.<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -13469,7 +14502,8 @@ Name must be an IANA_SVC_NAME.<br/>
         <td>
           ExistingSecret mounts an existing secret containing redis configuration
 to the container gateway.
-The secret should contain a key called redis.properties and redis.crt if tls is enabled<br/>
+The secret should contain a key called sharedstate_client.yaml. If gemfire is
+also enabled, this must reference the same secret as gemfire.existingSecret.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -13737,7 +14771,7 @@ TLS configuration if using sentinel or standalone (from Gateway v11.1.00)
         <td><b>verifyPeer</b></td>
         <td>boolean</td>
         <td>
-          VerifyPeer<br/>
+          VerifyPeer defaults to true when TLS is enabled. Set to false to skip verification.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -14080,7 +15114,7 @@ TLS configuration if using sentinel or standalone (from Gateway v11.1.00)
         <td><b>verifyPeer</b></td>
         <td>boolean</td>
         <td>
-          VerifyPeer<br/>
+          VerifyPeer defaults to true when TLS is enabled. Set to false to skip verification.<br/>
         </td>
         <td>false</td>
       </tr></tbody>
@@ -14552,7 +15586,8 @@ Service
         <td><b>annotations</b></td>
         <td>map[string]string</td>
         <td>
-          Annotations for the service<br/>
+          Annotations for the service. Keys removed here are not removed from an
+existing Service.<br/>
         </td>
         <td>false</td>
       </tr><tr>
