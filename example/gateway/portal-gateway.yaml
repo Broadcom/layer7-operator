@@ -83,14 +83,14 @@ spec:
     portalReference:
       enabled: true
       portalName: example-k8
-      initContainerImage:  caapim/portal-bulk-sync:5.4.2
+      initContainerImage:  caapim/portal-bulk-sync:5.4.3
       initContainerImagePullPolicy: Always
     bootstrap:
       script:
         enabled: true
     initContainers:
     - name: gateway-init
-      image: caapim/gateway-init-portal:5.4.2.3
+      image: caapim/gateway-init-portal:5.4.3
       imagePullPolicy: Always
       volumeMounts:
       - name: config-directory
