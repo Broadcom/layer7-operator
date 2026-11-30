@@ -33,9 +33,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
 
-	securityv1 "github.com/caapim/layer7-operator/api/v1"
-	"github.com/caapim/layer7-operator/internal/controller/gateway"
-	"github.com/caapim/layer7-operator/internal/controller/repository"
+	securityv1 "github.com/broadcom/layer7-operator/api/v1"
+	"github.com/broadcom/layer7-operator/internal/controller/gateway"
+	"github.com/broadcom/layer7-operator/internal/controller/repository"
 	//+kubebuilder:scaffold:imports
 )
 
