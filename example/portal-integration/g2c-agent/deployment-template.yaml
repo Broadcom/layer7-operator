@@ -46,7 +46,7 @@ spec:
             - name: tmp-dir
               mountPath: /tmp/agent
         - name: gemfire-sidecar
-          image: caapim/portal-gemfire-sidecar:gemfire-support
+          image: caapim/portal-gemfire-sidecar:5.4.3
           imagePullPolicy: Always
           ports:
             - containerPort: 8080
