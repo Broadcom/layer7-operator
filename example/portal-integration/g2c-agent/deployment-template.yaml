@@ -21,6 +21,8 @@ spec:
         - "dev-portal-enroll.brcmlabs.com"
         - "dev-portal-broker.brcmlabs.com"
         - "dev-portal-ssg.brcmlabs.com"
+        - "dev-portal-kafka-proxy.brcmlabs.com"
+        - "dev-portal-kafka-proxy-1.brcmlabs.com"
       containers:
         - name: portal-g2c-agent
           image: caapim/portal-g2c-agent:5.4.3
