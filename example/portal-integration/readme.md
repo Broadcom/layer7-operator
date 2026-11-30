@@ -90,6 +90,7 @@ If you deploy the contour ingress controller as part of this example, it will us
   - [Create a Remote Key Store](#create-a-remote-key-store)
   - [Configure the g2cA (Ground 2 Cloud Agent)](#configure-the-g2ca-ground-2-cloud-agent)
   - [Deploy the G2C(Ground 2 Cloud) Agent](#deploy-the-g2c-ground-2-cloud-agent)
+    - [Using Kafka instead of RabbitMQ (MQTT) for deployments](#using-kafka-instead-of-rabbitmq-mqtt-for-deployments)
   - [Deploy Application and API](#deploy-application-and-api)
   - [View Custom Resources](#view-custom-resources)
   - [View the L7Portal](#view-the-l7portal)
@@ -483,6 +484,48 @@ W0623 17:25:11.679508       1 warnings.go:70] unknown field "spec.app.otk.health
   - To verify that the agent is connected head back to the Portal and refresh the page that you copied the enrolment url from
 
 ![agent-successfully-connected](../images/agent-connected-detail.png)
+
+#### Using Kafka instead of RabbitMQ (MQTT) for deployments
+By default the Portal publishes API and API key deployments to RabbitMQ and the agent receives them
+over MQTT. The agent can instead consume them from Kafka, through the Kafka TCP proxy that the Portal's
+ingress gateway (SSG) provides. This is optional and only changes how deployments reach the agent: the
+Operator applies the same bundles whichever transport delivered them.
+
+Before you start:
+- The Portal must have the Kafka proxy enabled (the `portal.kafka.proxy` settings of the Portal Helm
+  chart), and the agent image you deploy must support Kafka. An agent without Kafka support ignores
+  `BROKER_TYPE` and keeps using MQTT.
+- The agent must be able to resolve the proxy host names. [deployment-template.yaml](./g2c-agent/deployment-template.yaml)
+  lists `dev-portal-kafka-proxy.brcmlabs.com` and `dev-portal-kafka-proxy-1.brcmlabs.com` in `hostAliases`,
+  next to the other Portal host names, and `make g2c-agent` points them at the ingress controller. If you
+  use another domain or sub-domain prefix, change them like the other names.
+
+To switch:
+1. In [g2c-agent/agent.env](./g2c-agent/agent.env) set
+   ```
+   BROKER_TYPE=kafka
+   ```
+   Leaving it empty (or `mqtt`) keeps RabbitMQ/MQTT.
+2. Redeploy the agent and restart it, because running pods do not notice a changed ConfigMap:
+   ```
+   make g2c-agent
+   kubectl rollout restart deployment/portal-g2c-agent
+   ```
+3. Check the agent log
+   ```
+   kubectl logs -l app=portal-g2c-agent -c portal-g2c-agent | grep -E "broker type|connecting to Kafka"
+   ```
+   It should show `broker type: kafka` and `connecting to Kafka via SSG TCP proxy`.
+4. Deploy a **new** API in the Portal and check that it arrives: `kubectl get l7api`.
+
+Good to know:
+- The Portal keeps a per-gateway setting that says which broker it publishes to. It switches that setting
+  by itself when the agent joins through Kafka, and switches it back when the agent reconnects over MQTT,
+  so no manual database change is needed.
+- The agent always connects to the proxy with TLS and presents its client certificate. As with the MQTT
+  connection, it does not verify the proxy's server certificate yet (the default proxy certificate is
+  self-signed); pinning the certificate for both transports is planned. There is no setting for this.
+- To go back to RabbitMQ/MQTT, empty `BROKER_TYPE`, run `make g2c-agent` and restart the agent as above.
 
 ### Deploy Application and API
 In the same browser
