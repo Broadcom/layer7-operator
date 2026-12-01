@@ -32,7 +32,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/caapim/layer7-operator/internal/graphman"
+	"github.com/broadcom/layer7-operator/internal/graphman"
 )
 
 // malformedCertPEM is a well-formed PEM CERTIFICATE block whose body is not valid DER.

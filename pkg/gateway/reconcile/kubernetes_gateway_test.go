@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	securityv1 "github.com/caapim/layer7-operator/api/v1"
-	gatewaybuilder "github.com/caapim/layer7-operator/pkg/gateway"
+	securityv1 "github.com/broadcom/layer7-operator/api/v1"
+	gatewaybuilder "github.com/broadcom/layer7-operator/pkg/gateway"
 	networkingv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
