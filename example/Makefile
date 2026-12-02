@@ -1,9 +1,29 @@
+# Copyright © 2026 Broadcom Inc. and its subsidiaries. All Rights Reserved.
+# AI assistance has been used to generate some or all contents of this file. That includes, but is not limited to, new code, modifying existing code, stylistic edits.
+
 # This Makefile drives the quickstart sections of all examples.
 #SHELL := /bin/bash
 
 NAMESPACE ?= default
 
-.PHONY: basic advanced otel-gateway wait elastic metrics-server prepare-collector test grafana-stack prometheus otel otk
+# GemFire is licensed Broadcom/VMware software - Set GEMFIRE_REGISTRY (and credentials) for Broadcom's Support
+# Portal registry (registry.packages.broadcom.com) gemfire-operator/gemfire-cluster fail fast via
+# check-gemfire-vars if a required var is unset.
+GEMFIRE_REGISTRY ?= registry.packages.broadcom.com
+GEMFIRE_CHART_REPO ?= tanzu-gemfire-for-kubernetes
+GEMFIRE_CONTROLLER_IMAGE_REPO ?= tanzu-gemfire-for-kubernetes/gemfire-controller
+GEMFIRE_CHART_VERSION ?= 2.5.0
+GEMFIRE_CLUSTER_IMAGE ?= $(GEMFIRE_REGISTRY)/pivotal-gemfire/vmware-gemfire:10.2.1-jdk21
+
+REGISTRY_USER := $(or $(ARTIFACTORY_CREDS_USR),$(ARTIFACTORY_USERNAME),$(REG_USER))
+REGISTRY_TOKEN := $(or $(ARTIFACTORY_CREDS_PSW),$(ARTIFACTORY_PASSWORD),$(REG_PASSWORD))
+
+define require_var
+$(if $($(1)),,$(error $(1) is not set - GemFire registry access requires a Broadcom Support Portal registry token or an internal Artifactory mirror; see the GemFire section of README.md for both configs))
+endef
+
+.PHONY: basic advanced otel-gateway wait elastic metrics-server prepare-collector test grafana-stack prometheus otel otk gemfire-operator gemfire-cluster gemfire-configure gemfire-clean check-gemfire-vars
+.PHONY: envoy-gateway envoy-gateway-kind kubernetes-gateway-example pki-gatewayv1 pki-gatewayv1-listener pki-gatewayv1-backend
 
 wait:
 ifeq ($(OS),Windows_NT)
@@ -23,7 +43,7 @@ create-collector:
 	rm -rf $(tmp)
 
 install:
-	kubectl apply -f https://github.com/CAAPIM/layer7-operator/releases/download/v1.3.0/bundle.yaml
+	kubectl apply -f https://github.com/CAAPIM/layer7-operator/releases/download/v1.3.1/bundle.yaml
 	@$(MAKE) --silent t=10 wait
 	kubectl wait --for=condition=ready --timeout=600s pod -l app.kubernetes.io/name=layer7-operator
 
@@ -37,6 +57,22 @@ advanced:
 	@$(MAKE) --silent t=10 wait
 	kubectl apply -f ./gateway/advanced-gateway.yaml
 
+envoy-gateway:
+	helm upgrade --install eg oci://docker.io/envoyproxy/gateway-helm --version v1.9.3 --namespace envoy-gateway-system --create-namespace
+	kubectl -n envoy-gateway-system wait --for=condition=Available --timeout=300s deployment/envoy-gateway
+	kubectl apply -f ./ingress/gatewayv1/gatewayclass.yaml
+	kubectl wait --for=condition=Accepted --timeout=120s gatewayclasses.gateway.networking.k8s.io/eg
+
+envoy-gateway-kind: envoy-gateway
+	kubectl apply -f ./ingress/gatewayv1/envoyproxy-kind.yaml
+	kubectl patch gatewayclasses.gateway.networking.k8s.io eg --type=merge -p '{"spec":{"parametersRef":{"group":"gateway.envoyproxy.io","kind":"EnvoyProxy","name":"eg-kind","namespace":"envoy-gateway-system"}}}'
+
+# Requires Envoy Gateway, the eg GatewayClass, and the Layer7 Operator.
+kubernetes-gateway-example: pki-gatewayv1-listener pki-gatewayv1-backend
+	kubectl apply -k ./repositories -n $(NAMESPACE)
+	@$(MAKE) --silent t=10 wait
+	kubectl apply -f ./gateway/gateway-api.yaml -n $(NAMESPACE)
+
 otk-single:
 	kubectl apply -k ./repositories
 	@$(MAKE) --silent t=10 wait
@@ -46,6 +82,7 @@ portal-example: redis
 	kubectl apply -f https://github.com/CAAPIM/layer7-operator/releases/download/v1.3.0/bundle.yaml -n ${NAMESPACE}
 	@$(MAKE) --silent t=15 wait
 	kubectl -n ${NAMESPACE} wait --for=condition=ready --timeout=600s pod -l app.kubernetes.io/name=layer7-operator
+	kubectl apply -f ./state-store/portal-state-store.yaml -n ${NAMESPACE}
 	kubectl apply -k ./base -n ${NAMESPACE}
 	kubectl apply -f ./gateway/portal-gateway.yaml -n ${NAMESPACE}
 	helm registry login layer7.packages.broadcom.com -u ${REGISTRY_EMAIL} -p ${REGISTRY_TOKEN}
@@ -75,6 +112,46 @@ default-redis:
 	helm upgrade -i standalone -f ./portal-integration/redis/redis-values.yaml oci://registry-1.docker.io/bitnamicharts/redis
 	@$(MAKE) --silent t=15 wait
 	kubectl wait --for=condition=ready --timeout=600s pod -l app.kubernetes.io/name=redis
+
+check-gemfire-vars:
+	@:$(call require_var,GEMFIRE_REGISTRY)
+	@:$(call require_var,REGISTRY_USER)
+	@:$(call require_var,REGISTRY_TOKEN)
+
+gemfire-operator: check-gemfire-vars cert-manager
+	@kubectl create secret docker-registry image-pull-secret --namespace=${NAMESPACE} \
+	  --docker-server=$(GEMFIRE_REGISTRY) --docker-username='$(REGISTRY_USER)' --docker-password='$(REGISTRY_TOKEN)' \
+	  --dry-run=client -o yaml | kubectl apply -f -
+	@printf '%s' '$(REGISTRY_TOKEN)' | helm registry login -u '$(REGISTRY_USER)' --password-stdin $(GEMFIRE_REGISTRY)
+	helm upgrade -i gemfire-crd oci://$(GEMFIRE_REGISTRY)/$(GEMFIRE_CHART_REPO)/gemfire-crd --version $(GEMFIRE_CHART_VERSION) \
+	  --namespace ${NAMESPACE} --set operatorReleaseName=gemfire-operator
+	helm upgrade -i gemfire-operator oci://$(GEMFIRE_REGISTRY)/$(GEMFIRE_CHART_REPO)/gemfire-operator --version $(GEMFIRE_CHART_VERSION) \
+	  --namespace ${NAMESPACE} --set controllerImage=$(GEMFIRE_REGISTRY)/$(GEMFIRE_CONTROLLER_IMAGE_REPO):$(GEMFIRE_CHART_VERSION) \
+	  --set imagePullSecretName=image-pull-secret
+	@$(MAKE) --silent t=30 wait
+	kubectl -n ${NAMESPACE} wait --for=condition=available --timeout=600s deployment/gemfire-operator-controller-manager
+
+gemfire-cluster: gemfire-operator
+	sed -e 's#__GEMFIRE_CLUSTER_IMAGE__#$(GEMFIRE_CLUSTER_IMAGE)#' ./gemfire/cluster1.yaml > /tmp/cluster1.rendered.yaml
+	kubectl apply -n ${NAMESPACE} -f /tmp/cluster1.rendered.yaml
+	@$(MAKE) --silent t=60 wait
+	kubectl -n ${NAMESPACE} wait --for=condition=ready --timeout=600s pod --all
+
+# Deploys the Layer7 GemFire function/security jars and creates the regions the Gateway's
+# shared-state client expects. Requires FUNCTIONS_JAR and SECURITY_JAR to be set to local
+# paths for the layer7-gemfire-functions and layer7-gemfire-security jars, e.g.:
+#   make gemfire-configure FUNCTIONS_JAR=/path/to/layer7-gemfire-functions-*.jar SECURITY_JAR=/path/to/layer7-gemfire-security-*.jar
+gemfire-configure: gemfire-cluster
+	NAMESPACE=${NAMESPACE} FUNCTIONS_JAR=$(FUNCTIONS_JAR) SECURITY_JAR=$(SECURITY_JAR) ./gemfire/configure-cluster.sh
+
+# Removes only the GemFire pieces (cluster, operator, CRD chart, image-pull-secret) so
+# gemfire-operator/gemfire-cluster/gemfire-configure can be re-run from a clean slate
+# without touching anything else in ${NAMESPACE}.
+gemfire-clean:
+	-kubectl delete -n ${NAMESPACE} -f ./gemfire/cluster1.yaml --ignore-not-found
+	-helm uninstall gemfire-operator -n ${NAMESPACE}
+	-helm uninstall gemfire-crd -n ${NAMESPACE}
+	-kubectl delete secret image-pull-secret -n ${NAMESPACE} --ignore-not-found
 
 grafana-stack:
 	helm repo add grafana https://grafana-community.github.io/helm-charts
@@ -264,6 +341,60 @@ pki-otk-internal: pki-otk
 	  --from-file=dmz-gateway-mtls-ca.crt=/tmp/otk-dmz-mtls-ca.crt \
 	  -n $(NAMESPACE) --dry-run=client -o yaml | kubectl apply -f -
 
+# Generate local files once, as with pki-otk. No cluster access is needed here.
+pki-gatewayv1:
+	@test -f /tmp/gatewayv1-ca.crt || { \
+	  umask 077; \
+	  openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 365 \
+	    -subj "/CN=Layer7 Gateway API Example CA" \
+	    -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
+	    -addext "keyUsage=critical,keyCertSign,cRLSign" \
+	    -keyout /tmp/gatewayv1-ca.key -out /tmp/gatewayv1-ca.crt; \
+	}
+	@test -f /tmp/gateway-listener-tls.crt || { \
+	  umask 077; \
+	  openssl req -new -newkey rsa:2048 -nodes \
+	    -subj "/CN=gateway.brcmlabs.com" \
+	    -addext "basicConstraints=critical,CA:FALSE" \
+	    -addext "keyUsage=critical,digitalSignature,keyEncipherment" \
+	    -addext "extendedKeyUsage=serverAuth" \
+	    -addext "subjectAltName=DNS:gateway.brcmlabs.com,DNS:gateway-management.brcmlabs.com" \
+	    -keyout /tmp/gateway-listener-tls.key -out /tmp/gateway-listener-tls.csr && \
+	  openssl x509 -req -sha256 -days 365 \
+	    -in /tmp/gateway-listener-tls.csr \
+	    -CA /tmp/gatewayv1-ca.crt -CAkey /tmp/gatewayv1-ca.key \
+	    -CAcreateserial -copy_extensions copy \
+	    -out /tmp/gateway-listener-tls.crt; \
+	}
+	@test -f /tmp/gateway-backend-tls.crt || { \
+	  umask 077; \
+	  openssl req -new -newkey rsa:2048 -nodes \
+	    -subj "/CN=gateway.brcmlabs.com" \
+	    -addext "basicConstraints=critical,CA:FALSE" \
+	    -addext "keyUsage=critical,digitalSignature,keyEncipherment" \
+	    -addext "extendedKeyUsage=serverAuth" \
+	    -addext "subjectAltName=DNS:gateway.brcmlabs.com,DNS:gateway-management.brcmlabs.com" \
+	    -keyout /tmp/gateway-backend-tls.key -out /tmp/gateway-backend-tls.csr && \
+	  openssl x509 -req -sha256 -days 365 \
+	    -in /tmp/gateway-backend-tls.csr \
+	    -CA /tmp/gatewayv1-ca.crt -CAkey /tmp/gatewayv1-ca.key \
+	    -CAcreateserial -copy_extensions copy \
+	    -out /tmp/gateway-backend-tls.crt; \
+	}
+
+pki-gatewayv1-listener: pki-gatewayv1
+	kubectl create secret tls gateway-listener-tls \
+	  --cert=/tmp/gateway-listener-tls.crt --key=/tmp/gateway-listener-tls.key \
+	  -n $(NAMESPACE) --dry-run=client -o yaml | kubectl apply -f -
+
+pki-gatewayv1-backend: pki-gatewayv1
+	kubectl create secret tls gateway-backend-tls \
+	  --cert=/tmp/gateway-backend-tls.crt --key=/tmp/gateway-backend-tls.key \
+	  -n $(NAMESPACE) --dry-run=client -o yaml | kubectl apply -f -
+	kubectl create configmap gateway-backend-ca \
+	  --from-file=ca.crt=/tmp/gatewayv1-ca.crt \
+	  -n $(NAMESPACE) --dry-run=client -o yaml | kubectl apply -f -
+
 cassandra:
 	helm upgrade --install cassandra -f ./otk/database/cassandra/cassandra-values.yaml oci://registry-1.docker.io/bitnamicharts/cassandra
 
@@ -277,6 +408,7 @@ enable-otel-l7operator:
 
 uninstall:
 	-kubectl delete -f ./gateway
+	-kubectl delete -f ./state-store/portal-state-store.yaml
 	-kubectl delete -k ./repositories/
 	-kubectl delete -f ./otel-prometheus/collector.yaml
 	-kubectl delete -f ./otel-elastic/collector.yaml
@@ -290,10 +422,14 @@ uninstall:
 	-kubectl delete -f https://github.com/jaegertracing/jaeger-operator/releases/download/v1.65.0/jaeger-operator.yaml -n observability
 	-kubectl delete ns observability
 	-kubectl delete ns monitoring
-	-kubectl delete -f https://github.com/CAAPIM/layer7-operator/releases/download/v1.3.0/bundle.yaml
+	-kubectl delete -f https://github.com/CAAPIM/layer7-operator/releases/download/v1.3.1/bundle.yaml
 	-helm uninstall mysql
 	-helm uninstall cassandra
 	-helm uninstall contour -n projectcontour
+	-kubectl delete -n ${NAMESPACE} -f ./gemfire/cluster1.yaml
+	-helm uninstall gemfire-operator -n ${NAMESPACE}
+	-helm uninstall gemfire-crd -n ${NAMESPACE}
+	-kubectl delete secret image-pull-secret -n ${NAMESPACE}
 
 uninstall-kind:
 	kind delete cluster --name layer7
