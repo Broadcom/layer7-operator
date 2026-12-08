@@ -73,7 +73,7 @@ KUBE_VERSION ?= 1.34
 KIND_CONFIG ?= kind-$(KUBE_VERSION).yaml
 
 GATEWAY_IMG ?= docker.io/caapim/gateway:11.2.1
-GO_BUILD_IMG ?= golang:1.26
+GO_BUILD_IMG ?= golang:1.26.11
 DISTROLESS_IMG ?= gcr.io/distroless/static:nonroot
 GO_PROXY ?= ""
 

@@ -41,7 +41,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/caapim/layer7-operator/api/v1alpha1"
+	"github.com/broadcom/layer7-operator/api/v1alpha1"
 )
 
 // newTestCert generates a self-signed certificate for use in pinning tests.
